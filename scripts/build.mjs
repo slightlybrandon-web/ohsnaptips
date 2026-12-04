@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, ex
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { page, esc, renderMarkdown, videoEmbed, thumb, fmtDate, guideCard, classCard, shortCard, slugify, youtubeId, ytWatch, tipBox, requestBox, signupBox, REQUEST_FORM_URL, TIP_URL, shareBox, embedPage } from './util.js';
+import { page, esc, renderMarkdown, videoEmbed, thumb, fmtDate, guideCard, classCard, shortCard, slugify, youtubeId, ytWatch, tipBox, requestBox, signupBox, requestForm, REQUEST_FORM_URL, TIP_URL, shareBox, embedPage } from './util.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, '_site');
@@ -254,7 +254,7 @@ write('request/index.html', page({
   env, origin, path: '/request/', title: 'Request a tip',
   description: 'Stuck on something tech? Tell Oh Snap Tips what you want to learn and it may become the next how-to video and guide.',
   body: pageHead('Request a tip', 'Stuck on something? Tell me what you want to learn how to do. The best requests become a video and a written guide, and I will credit you if you like.') +
-    `<section class="wrap"><div class="form-embed"><iframe src="${REQUEST_FORM_URL}?embedded=true" title="Request a tip form" loading="lazy">Loading…</iframe></div><p class="form-alt"><a href="${REQUEST_FORM_URL}" target="_blank" rel="noopener">Form not showing? Open it in a new tab &#8599;</a></p></section>`,
+    `<section class="wrap" style="max-width:720px">${requestForm()}</section>`,
 }));
 
 // Newsletter

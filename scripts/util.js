@@ -179,6 +179,7 @@ ${extraHead}
   <nav><a href="/guides/">Guides</a>${env.HAS_SHORTS ? '<a href="/shorties/">shorties</a>' : ''}${env.HAS_CLASSES ? '<a href="/classes/">Classes</a>' : ''}<a href="/request/">Request a tip</a><a class="btn btn-sm" href="${esc(yt + (yt.includes('?') ? '&' : '?') + 'sub_confirmation=1')}" target="_blank" rel="noopener">Subscribe</a></nav>
 </div></header>
 <main>${body}</main>
+${String(body).includes('data-signup') ? '' : `<div class="wrap footer-signup">${signupBox({ heading: 'Get one useful tech tip a week' })}</div>`}
 <footer class="site-footer"><div class="wrap">
   <img src="/img/wordmark.png" alt="${esc(site)}" width="696" height="136">
   <p>Tech tips &amp; how-tos for business owners. Straight &amp; to the point. · <a href="${esc(yt)}" target="_blank" rel="noopener">YouTube</a> · <a href="/request/">Request a tip</a> · <a href="/newsletter/">Weekly email</a> · <a href="${TIP_URL}" target="_blank" rel="noopener">&#9749; Tip jar</a> · © ${new Date().getFullYear()}</p>
@@ -250,10 +251,10 @@ export const requestBox = () => `<div class="tipjar"><p><strong>Need a tip we ha
 export const SIGNUP_URL = 'https://bdosqsnuwxannodcdvjc.supabase.co/functions/v1/subscribe';
 export const SIGNUP_CONSENT = 'Send me the Oh Snap Tips weekly email. I can unsubscribe any time.';
 // Weekly email signup. Posts to the Supabase "subscribe" function; one small script serves every box on a page.
-export const signupBox = ({ heading = 'Get one useful tech tip a week', blurb = 'A short 3-2-1 email: 3 quick tips, 2 useful finds, 1 question. Free. Straight and to the point.' } = {}) => `<div class="signup" data-signup>
+export const signupBox = ({ heading = 'Get one useful tech tip a week', blurb = 'One short email a week: 2 new tips, 1 older favorite and a quote. Free, and about a 2-minute read.' } = {}) => `<div class="signup" data-signup>
   <div class="signup-copy"><h2>${heading}</h2><p>${blurb}</p></div>
   <form class="signup-form" novalidate>
-    <div class="signup-row"><label class="sr" for="su-email">Email address</label><input id="su-email" class="signup-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@yourbusiness.com" required>
+    <div class="signup-row"><label class="sr">Email address</label><input class="signup-email" aria-label="Email address" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@yourbusiness.com" required>
     <button class="btn" type="submit">Subscribe</button></div>
     <div class="signup-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <label class="signup-consent"><input type="checkbox" name="consent" required> <span>${SIGNUP_CONSENT}</span></label>
@@ -283,3 +284,36 @@ export const html = (body, status = 200, cache = 'public, max-age=60, s-maxage=6
 
 export const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+export const REQUEST_URL = 'https://bdosqsnuwxannodcdvjc.supabase.co/functions/v1/request-tip';
+export const requestForm = () => `<form class="req-form" id="req-form" novalidate>
+  <label class="req-label">What are you stuck on? <span class="req-hint">The more detail, the better.</span>
+  <textarea name="request" rows="5" maxlength="2000" required placeholder="Example: How do I share my screen on Zoom with sound on a Mac?"></textarea></label>
+  <div class="req-grid">
+    <label class="req-label">Your name <span class="req-hint">(optional)</span><input name="name" type="text" autocomplete="name" maxlength="80"></label>
+    <label class="req-label">Your email <span class="req-hint">(optional, so I can reply)</span><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="254"></label>
+  </div>
+  <label class="signup-consent"><input type="checkbox" name="credit"> <span>You can credit me by name if my request becomes a video.</span></label>
+  <label class="signup-consent"><input type="checkbox" name="join"> <span>Also send me the Oh Snap Tips weekly email (needs an email above). I can unsubscribe any time.</span></label>
+  <div class="signup-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+  <button class="btn" type="submit">Send my request</button>
+  <p class="signup-msg" role="status" aria-live="polite"></p>
+</form>
+<script>
+(function(){var f=document.getElementById('req-form');if(!f)return;
+f.addEventListener('submit',function(e){e.preventDefault();
+var m=f.querySelector('.signup-msg'),b=f.querySelector('button[type=submit]');
+function say(t,ok){m.textContent=t;m.className='signup-msg '+(ok?'ok':'err');}
+var r=f.elements.request.value.trim(),em=f.elements.email.value.trim();
+if(r.length<5){say('Please tell me what you are stuck on.');f.elements.request.focus();return;}
+if(em&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){say('That email address does not look right.');return;}
+if(f.elements.join.checked&&!em){say('Add your email to get the weekly email.');return;}
+b.disabled=true;say('Sending…',true);
+fetch(${JSON.stringify(REQUEST_URL)},{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({request:r,name:f.elements.name.value.trim(),email:em,credit:f.elements.credit.checked,join:f.elements.join.checked,consent:f.elements.join.checked,website:f.elements.website.value})})
+.then(function(x){return x.json().catch(function(){return{}}).then(function(j){return{s:x.status,j:j}})})
+.then(function(x){if(x.j&&x.j.ok){f.reset();say('Got it. Thank you! The best requests become a video and a guide.',true);b.disabled=false;}
+else if(x.s===429){say('Too many tries. Please wait a bit and try again.');b.disabled=false;}
+else{say('Something went wrong. Please try again in a minute.');b.disabled=false;}})
+.catch(function(){say('Something went wrong. Please check your connection and try again.');b.disabled=false;});
+});})();
+</script>`;

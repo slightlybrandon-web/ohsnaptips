@@ -249,3 +249,15 @@ body.embed .prose h1 { font-size: 1.6rem; }
 .issue-list a { font-weight: 700; font-size: 1.1rem; }
 .issue-date { display: block; color: #5a6376; font-size: .9rem; margin-top: .15rem; }
 .issue-list p { margin: .4rem 0 0; }
+
+/* footer signup strip + request form */
+.footer-signup { margin-top: 3rem; }
+.footer-signup .signup { margin-top: 0; }
+.req-form { display: grid; gap: 1rem; margin: 1.5rem 0 2rem; }
+.req-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.req-label { display: grid; gap: .4rem; font-weight: 600; }
+.req-hint { font-weight: 400; color: #5a6376; font-size: .9rem; }
+.req-form textarea, .req-form input[type=text], .req-form input[type=email] { border: 2px solid #dfe3ec; border-radius: 12px; padding: .8rem 1rem; font: 500 1rem/1.4 var(--sans); color: var(--ink); background: #fff; width: 100%; box-sizing: border-box; }
+.req-form textarea:focus, .req-form input:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 4px #d5e1ff; }
+.req-form .btn { justify-self: start; }
+.req-form .btn:disabled { opacity: .6; cursor: default; }
