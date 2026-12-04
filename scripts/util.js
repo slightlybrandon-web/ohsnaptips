@@ -181,7 +181,7 @@ ${extraHead}
 <main>${body}</main>
 <footer class="site-footer"><div class="wrap">
   <img src="/img/wordmark.png" alt="${esc(site)}" width="696" height="136">
-  <p>Tech tips &amp; how-tos for business owners. Straight &amp; to the point. · <a href="${esc(yt)}" target="_blank" rel="noopener">YouTube</a> · <a href="/request/">Request a tip</a> · <a href="${TIP_URL}" target="_blank" rel="noopener">&#9749; Tip jar</a> · © ${new Date().getFullYear()}</p>
+  <p>Tech tips &amp; how-tos for business owners. Straight &amp; to the point. · <a href="${esc(yt)}" target="_blank" rel="noopener">YouTube</a> · <a href="/request/">Request a tip</a> · <a href="/newsletter/">Weekly email</a> · <a href="${TIP_URL}" target="_blank" rel="noopener">&#9749; Tip jar</a> · © ${new Date().getFullYear()}</p>
 </div></footer>
 </body>
 </html>`;
@@ -247,6 +247,35 @@ export function embedPage({ env, origin, title, canonicalPath, body }) {
 export const TIP_URL = 'https://buymeacoffee.com/brandonlara';
 export const REQUEST_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdy22Vv8HJb6APx1slAIVebPDteFqyF28LODPZEtUuZjx3uag/viewform';
 export const requestBox = () => `<div class="tipjar"><p><strong>Need a tip we haven't covered?</strong> Tell me what you're stuck on and it might become the next video.</p><a class="btn btn-sm" href="/request/">Request a tip</a></div>`;
+export const SIGNUP_URL = 'https://bdosqsnuwxannodcdvjc.supabase.co/functions/v1/subscribe';
+export const SIGNUP_CONSENT = 'Send me the Oh Snap Tips weekly email. I can unsubscribe any time.';
+// Weekly email signup. Posts to the Supabase "subscribe" function; one small script serves every box on a page.
+export const signupBox = ({ heading = 'Get one useful tech tip a week', blurb = 'A short 3-2-1 email: 3 quick tips, 2 useful finds, 1 question. Free. Straight and to the point.' } = {}) => `<div class="signup" data-signup>
+  <div class="signup-copy"><h2>${heading}</h2><p>${blurb}</p></div>
+  <form class="signup-form" novalidate>
+    <div class="signup-row"><label class="sr" for="su-email">Email address</label><input id="su-email" class="signup-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@yourbusiness.com" required>
+    <button class="btn" type="submit">Subscribe</button></div>
+    <div class="signup-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <label class="signup-consent"><input type="checkbox" name="consent" required> <span>${SIGNUP_CONSENT}</span></label>
+    <p class="signup-msg" role="status" aria-live="polite"></p>
+  </form>
+</div>
+<script>
+(function(){if(window.__ostSignup)return;window.__ostSignup=1;
+document.addEventListener('submit',function(e){var f=e.target.closest&&e.target.closest('.signup-form');if(!f)return;e.preventDefault();
+var m=f.querySelector('.signup-msg'),b=f.querySelector('button'),em=f.elements.email,c=f.elements.consent;
+function say(t,ok){m.textContent=t;m.className='signup-msg '+(ok?'ok':'err');}
+if(!em.value||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em.value.trim())){say('Please enter a valid email address.');em.focus();return;}
+if(!c.checked){say('Please tick the box so I know you want the email.');return;}
+b.disabled=true;say('Subscribing…',true);
+fetch(${JSON.stringify(SIGNUP_URL)},{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em.value.trim(),website:f.elements.website.value,consent:true})})
+.then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{status:r.status,j:j}})})
+.then(function(x){if(x.j&&x.j.ok){f.reset();say('You\\'re in! Check your inbox for a welcome email.',true);}
+else if(x.status===429){say('Too many tries. Please wait a bit and try again.');b.disabled=false;}
+else{say('Something went wrong. Please try again in a minute.');b.disabled=false;}})
+.catch(function(){say('Something went wrong. Please check your connection and try again.');b.disabled=false;});
+});})();
+</script>`;
 export const tipBox = () => `<div class="tipjar"><p><strong>Was this helpful?</strong> If it saved you time, you can say thanks with a tip. It helps me keep making these.</p><a class="btn btn-sm" href="${TIP_URL}" target="_blank" rel="noopener">&#9749; Leave a tip</a></div>`;
 
 export const html = (body, status = 200, cache = 'public, max-age=60, s-maxage=60') =>
