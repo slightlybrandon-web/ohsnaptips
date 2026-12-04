@@ -61,6 +61,10 @@ const guides = readdirSync(join(root, 'guides'))
 const classes = existsSync(join(root, 'classes'))
   ? readdirSync(join(root, 'classes')).filter((f) => /\.md$/i.test(f) && !f.startsWith('_')).map((f) => parse(f, 'classes'))
   : [];
+const issues = existsSync(join(root, 'issues'))
+  ? readdirSync(join(root, 'issues')).filter((f) => /\.md$/i.test(f) && !f.startsWith('_')).map((f) => parse(f, 'issues'))
+  : [];
+const liveIssues = issues.filter((i) => !i.draft).sort((a, b) => b.created_at.localeCompare(a.created_at));
 const liveClasses = classes.filter((c) => !c.draft).sort((a, b) => b.created_at.localeCompare(a.created_at));
 env.HAS_CLASSES = liveClasses.length > 0;
 
@@ -254,19 +258,29 @@ write('request/index.html', page({
 }));
 
 // Newsletter
+const issueList = liveIssues.length
+  ? `<section class="wrap" style="max-width:720px"><h2 class="section-title">Past issues</h2><ul class="issue-list">${liveIssues.map((i) => `<li><a href="/newsletter/${esc(i.slug)}/">${esc(i.title)}</a><span class="issue-date">${fmtDate(i.created_at)}</span>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}</li>`).join('')}</ul></section>`
+  : `<section class="wrap" style="max-width:720px"><p class="section-sub">The first issue is on its way. Past issues will show up here.</p></section>`;
 write('newsletter/index.html', page({
   env, origin, path: '/newsletter/', title: 'Weekly email',
-  description: 'One short, useful tech email a week for business owners: 3 quick tips, 2 useful finds, 1 question. Free, straight and to the point.',
-  body: pageHead('The weekly email', 'Every week: 3 quick tech tips, 2 useful finds and 1 question to think about. Short, free and straight to the point.') +
-    `<section class="wrap" style="max-width:720px">${signupBox({ heading: 'Join free', blurb: 'No spam. Unsubscribe any time with one click.' })}</section>`,
+  description: 'One short, useful tech email a week for business owners: quick tips, a quote and a smile. Free, straight and to the point.',
+  body: pageHead('The weekly email', 'A few quick tech tips, one quote and a smile. Short, free and straight to the point.') +
+    `<section class="wrap" style="max-width:720px">${signupBox({ heading: 'Join free', blurb: 'No spam. Unsubscribe any time with one click.' })}</section>` + issueList,
 }));
+for (const i of liveIssues) {
+  write(`newsletter/${i.slug}/index.html`, page({
+    env, origin, path: `/newsletter/${i.slug}/`, title: i.title, description: i.summary || `${i.title} – a past Oh Snap Tips weekly email.`, type: 'article',
+    body: `<article class="wrap prose"><p class="crumbs"><a href="/newsletter/">&larr; All issues</a></p><span class="badge">Weekly email</span><h1>${esc(i.title)}</h1><p class="meta">${fmtDate(i.created_at)}</p>${renderMarkdown(i.body)}${signupBox({ heading: 'Get the next one in your inbox' })}</article>`,
+  }));
+}
 
 // 404, sitemap
 write('404.html', page({ env, origin, path: '/404.html', title: 'Page not found',
   body: '<div class="wrap prose"><h1>Page not found</h1><p><a href="/">Back to the home page</a> · <a href="/guides/">All guides</a></p></div>' }));
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url><url><loc>${origin}/browse/</loc></url><url><loc>${origin}/guides/</loc></url><url><loc>${origin}/request/</loc></url><url><loc>${origin}/newsletter/</loc></url>${liveClasses.length ? `<url><loc>${origin}/classes/</loc></url>` : ''}${liveShorts.length ? `<url><loc>${origin}/shorties/</loc></url>` : ''}${
   live.map((g) => `<url><loc>${esc(origin)}/guide/${esc(g.slug)}/</loc><lastmod>${g.created_at.slice(0, 10)}</lastmod></url>`).join('')}${
-  liveClasses.map((c) => `<url><loc>${esc(origin)}/class/${esc(c.slug)}/</loc><lastmod>${c.created_at.slice(0, 10)}</lastmod></url>`).join('')}</urlset>`);
+  liveClasses.map((c) => `<url><loc>${esc(origin)}/class/${esc(c.slug)}/</loc><lastmod>${c.created_at.slice(0, 10)}</lastmod></url>`).join('')}${
+  liveIssues.map((i) => `<url><loc>${esc(origin)}/newsletter/${esc(i.slug)}/</loc><lastmod>${i.created_at.slice(0, 10)}</lastmod></url>`).join('')}</urlset>`);
 write('.nojekyll', '');
 
 console.log(`Built ${live.length} guide(s) (${liveShorts.length} shorty/shorties), ${liveClasses.length} class(es)${guides.length - live.length ? `, skipped ${guides.length - live.length} draft(s)` : ''} → _site/`);
